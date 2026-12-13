@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAS AI Master Lab — Persiapan Esai UAS Kecerdasan Buatan (SSMI IPB)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ea580c'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='28' font-weight='800' fill='white' text-anchor='middle'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">AI</div>
+        <div>
+          <div class="brand-title">UAS AI Master Lab <span class="badge-ipb">SSMI IPB</span></div>
+          <div class="brand-sub">10 Esai Beranak (KPR &amp; YHY) · AI Penilai Foto Kertas · Video Tutorial · Rangkuman 6 Bab</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnApiConfig" class="btn btn-outline btn-sm" title="Atur API Key AI untuk penilaian otomatis foto kertas">
+          <span class="dot-status" id="apiDot"></span> AI Grader
+        </button>
+        <button id="btnSimulasi" class="btn btn-amber btn-sm">⏱️ Simulasi UAS (5 Soal · 2 Jam)</button>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="latihan">📝 10 Soal Esai &amp; Upload Kertas</button>
+      <button class="nav-tab" data-tab="tutorial">🎬 Video Tutorial Step-by-Step</button>
+      <button class="nav-tab" data-tab="rangkuman">📚 Rangkuman 6 Bab &amp; Rumus</button>
+      <button class="nav-tab" data-tab="rekap">📊 Rekap Skor &amp; Analisis</button>
+    </nav>
+  </header>
+
+  <!-- SIMULASI EXAM BAR (HIDDEN BY DEFAULT) -->
+  <div id="examBar" class="exam-bar hidden">
+    <div class="exam-bar-inner">
+      <div class="exam-info">
+        <span class="exam-pill">MODE SIMULASI UAS (CLOSED BOOK · 5 SOAL)</span>
+        <span id="examLabel">Paket Prediksi KPR + YHY</span>
+      </div>
+      <div class="exam-controls">
+        <div class="exam-timer" id="examTimer">02:00:00</div>
+        <button id="btnPauseExam" class="btn btn-sm btn-outline-light">Jeda</button>
+        <button id="btnExitExam" class="btn btn-sm btn-danger">Keluar Simulasi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+
+    <!-- ==================== TAB 1: LATIHAN 10 SOAL ESAI & AI GRADER ==================== -->
+    <section id="tab-latihan" class="tab-panel active">
+      <div class="hero-strip">
+        <div>
+          <h1>Bank 10 Soal Esai Beranak Persiapan UAS Kecerdasan Buatan</h1>
+          <p>Kerjakan di kertas dengan kalkulator (seperti UAS besok!), lalu <b>foto / upload kertas jawabanmu</b> di tiap nomor agar <b>AI Vision menilai berapa benar &amp; salah</b> lengkap dengan pembahasan step-by-step &amp; video tutorialnya.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-num" id="statDone">0/10</div>
+            <div class="stat-lbl">Soal Dinilai</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statAvg">-</div>
+            <div class="stat-lbl">Rata-rata Skor</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group">
+          <button class="chip active" data-filter="all">Semua (10 Soal)</button>
+          <button class="chip" data-filter="hitungan">🧮 Hitungan Wajib (6 Soal)</button>
+          <button class="chip" data-filter="teori">📖 Logika &amp; Teori (4 Soal)</button>
+          <button class="chip" data-filter="KPR">👩‍🏫 Bagian KPR</button>
+          <button class="chip" data-filter="YHY">👨‍🏫 Bagian YHY</button>
+        </div>
+        <div class="question-nav-pills" id="qNavPills"></div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- LEFT: ACTIVE QUESTION CARD -->
+        <div class="card question-card" id="questionArea"></div>
+
+        <!-- RIGHT: PAPER UPLOAD + AI GRADER + SELF-CHECK -->
+        <div class="side-stack">
+          <div class="card grader-card">
+            <div class="card-hdr">
+              <div>
+                <h3>📸 Pengumpulan Jawaban Kertas &amp; Penilaian AI</h3>
+                <p class="muted">Upload foto kertas tulis tangan untuk Soal <span id="graderQNum">#1</span></p>
+              </div>
+              <span class="tag-pill" id="graderStatusBadge">Belum Dinilai</span>
+            </div>
+
+            <!-- Upload Zone -->
+            <div class="upload-zone" id="uploadZone">
+              <input type="file" id="paperFileInput" accept="image/*" multiple hidden />
+              <input type="file" id="paperCameraInput" accept="image/*" capture="environment" hidden />
+              <div class="upload-icon">📄</div>
+              <div class="upload-text"><b>Tarik &amp; lepas foto kertas jawaban</b> atau pilih di bawah</div>
+              <div class="upload-btns">
+                <button class="btn btn-primary btn-sm" id="btnChooseFile">📁 Pilih Foto (Bisa &gt;1 Lembar)</button>
+                <button class="btn btn-outline btn-sm" id="btnOpenCamera">📷 Foto dari Kamera</button>
+              </div>
+              <div class="upload-hint">Tips: Foto tegak lurus, terang, dan tulisan angka terlihat jelas.</div>
+            </div>
+
+            <!-- Preview Grid -->
+            <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+              <div class="preview-hdr">
+                <span id="photoCountLbl">0 lembar terunggah</span>
+                <button id="btnClearPhotos" class="btn-link danger">Hapus Semua Foto</button>
+              </div>
+              <div id="photoThumbs" class="photo-thumbs"></div>
+            </div>
+
+            <!-- Optional text notes -->
+            <div class="notes-box">
+              <label for="studentTextAnswer">Catatan / Ketik Jawaban Tambahan (Opsional — bisa juga nilai teks saja):</label>
+              <textarea id="studentTextAnswer" rows="3" placeholder="Opsional: ketik jawaban akhir atau catatan jika ada bagian tulisan tangan yang kurang jelas..."></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grader-actions">
+              <button id="btnGradeAI" class="btn btn-gradient full-w">
+                🤖 Nilai Jawaban Kertas dengan AI (Otomatis)
+              </button>
+              <div class="sub-actions">
+                <button id="btnCopyPrompt" class="btn btn-outline btn-sm">📋 Copy Prompt + Rubrik</button>
+                <button id="btnToggleSelfCheck" class="btn btn-outline btn-sm">✅ Cek Mandiri Rubrik</button>
+              </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="aiLoading" class="ai-loading hidden">
+              <div class="spinner"></div>
+              <div><b>AI sedang membaca foto kertas &amp; mencocokkan langkah hitungan...</b><br><span class="muted">Biasanya 5–15 detik</span></div>
+            </div>
+
+            <!-- AI Result Area -->
+            <div id="aiResultBox" class="ai-result-box hidden"></div>
+
+            <!-- Self-Check Rubric Area -->
+            <div id="selfCheckBox" class="self-check-box hidden"></div>
+          </div>
+
+          <!-- Quick shortcut to tutorial video for current question -->
+          <div class="card mini-tut-card">
+            <div class="mini-tut-row">
+              <div>
+                <div class="mini-tut-title">🎬 Bingung langkah mengerjakannya?</div>
+                <div class="muted">Tonton Video Tutorial animasi papan tulis step-by-step untuk Soal <span id="miniTutQNum">#1</span>.</div>
+              </div>
+              <button id="btnWatchCurrentTut" class="btn btn-teal btn-sm">Putar Tutorial &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VIDEO TUTORIAL STEP-BY-STEP ==================== -->
+    <section id="tab-tutorial" class="tab-panel">
+      <div class="tut-layout">
+        <aside class="card tut-sidebar">
+          <h3>🎬 Daftar 10 Video Tutorial</h3>
+          <p class="muted" style="margin-bottom:10px">Animasi papan tulis interaktif + narasi suara Bahasa Indonesia untuk setiap soal esai.</p>
+          <div id="tutPlaylist" class="tut-playlist"></div>
+        </aside>
+
+        <div class="card tut-stage">
+          <div class="tut-stage-hdr">
+            <div>
+              <span class="tag-pill" id="tutBabTag">Bab 8</span>
+              <h2 id="tutTitle">Pilih Video Tutorial</h2>
+            </div>
+            <div class="tut-hdr-btns">
+              <button id="btnToggleVoice" class="btn btn-outline btn-sm">🔊 Suara: ON</button>
+              <button id="btnRecordWebm" class="btn btn-outline btn-sm" title="Rekam & unduh tutorial ini sebagai file video .webm">⬇️ Rekam Video (.webm)</button>
+            </div>
+          </div>
+
+          <!-- 16:9 HD Chalkboard Canvas -->
+          <div class="canvas-shell">
+            <canvas id="tutorialCanvas" width="1280" height="720"></canvas>
+            <div id="canvasOverlayPlay" class="canvas-overlay-play">
+              <button id="btnBigPlay" class="big-play-btn">▶ Putar Video Tutorial</button>
+            </div>
+          </div>
+
+          <!-- Player Controls -->
+          <div class="player-controls">
+            <div class="player-top-row">
+              <button id="btnPrevStep" class="btn btn-sm btn-outline">⏮ Prev</button>
+              <button id="btnPlayPause" class="btn btn-sm btn-primary">▶ Putar</button>
+              <button id="btnNextStep" class="btn btn-sm btn-outline">Next ⏭</button>
+              <div class="step-indicator" id="stepIndicator">Langkah 1 / 5</div>
+              <select id="selSpeed" class="speed-sel" title="Kecepatan Narasi">
+                <option value="0.85">0.85x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.2">1.2x</option>
+                <option value="1.4">1.4x</option>
+              </select>
+            </div>
+            <div class="scrubber-row" id="stepDots"></div>
+          </div>
+
+          <!-- Subtitle & Narration Script -->
+          <div class="subtitle-box">
+            <div class="sub-lbl">💬 Penjelasan Langkah Saat Ini (Subtitle):</div>
+            <div id="tutSubtitle" class="sub-text">Klik tombol Putar untuk memulai tutorial step-by-step.</div>
+          </div>
+
+          <div class="tut-footer-row">
+            <button id="btnBackToQuestion" class="btn btn-outline btn-sm">&larr; Kerjakan Soal Ini di Kertas</button>
+            <span class="muted" id="tutRecordStatus"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RANGKUMAN MATERI 6 BAB ==================== -->
+    <section id="tab-rangkuman" class="tab-panel">
+      <div class="hero-strip compact">
+        <div>
+          <h1>📚 Rangkuman Materi Kuliah UAS Kecerdasan Buatan (Bab 8 – Bab 13)</h1>
+          <p>Disarikan langsung dari seluruh slide dosen <b>Dr. Karlisa Priandana (KPR)</b> dan <b>Prof. Yeni Herdiyeni (YHY)</b> — lengkap dengan rumus hitung, contoh cepat, dan perbandingan teori yang sering keluar di UAS.</p>
+        </div>
+        <button id="btnPrintSummary" class="btn btn-outline btn-sm">🖨️ Cetak / Simpan PDF</button>
+      </div>
+      <div id="summaryGrid" class="summary-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 4: REKAP SKOR & ANALISIS ==================== -->
+    <section id="tab-rekap" class="tab-panel">
+      <div class="hero-strip compact">
+        <div>
+          <h1>📊 Rekap Nilai &amp; Kesiapan UAS Besok</h1>
+          <p>Pantau berapa anak soal yang sudah benar, mana yang masih salah, dan bab mana yang perlu diulang malam ini.</p>
+        </div>
+        <button id="btnResetProgress" class="btn btn-danger btn-sm">🗑️ Reset Semua Progres</button>
+      </div>
+      <div id="rekapSummaryCards" class="rekap-cards"></div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-bottom:12px">Detail Nilai per Soal Esai</h3>
+        <div class="table-wrap">
+          <table class="rekap-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Bab &amp; Topik</th>
+                <th>Dosen</th>
+                <th>Metode Penilaian</th>
+                <th>Benar / Salah</th>
+                <th>Skor</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: AI API KEY CONFIG -->
+  <div id="apiModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h3>⚙️ Pengaturan AI Vision Penilai Kertas Jawaban</h3>
+        <button id="btnCloseApiModal" class="modal-close">&times;</button>
+      </div>
+      <p class="muted" style="margin-bottom:12px">
+        API key disimpan <b>hanya di browser kamu sendiri (localStorage)</b> — tidak pernah dikirim ke server lain selain API AI pilihanmu.
+      </p>
+      <div class="form-group">
+        <label for="selProvider">Provider AI Vision:</label>
+        <select id="selProvider">
+          <option value="gemini">Google Gemini API (Gratis — Recommended!)</option>
+          <option value="openai">OpenAI API (GPT-4o-mini)</option>
+        </select>
+      </div>
+      <div class="form-group" id="geminiModelGroup">
+        <label for="selGeminiModel">Model Gemini:</label>
+        <select id="selGeminiModel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Terbaru &amp; Akurat)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash (Cepat)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="inpApiKey">API Key:</label>
+        <input type="password" id="inpApiKey" placeholder="Tempel API key di sini (misal: AIzaSy...)" />
+        <div class="help-tip">
+          Belum punya API Key Gemini? Gratis dalam 10 detik: buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> &rarr; klik <b>Create API Key</b> &rarr; tempel di sini!
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnDeleteApiKey" class="btn btn-outline btn-sm">Hapus Key</button>
+        <button id="btnSaveApiKey" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMAGE LIGHTBOX -->
+  <div id="lightboxModal" class="modal hidden">
+    <div class="lightbox-card">
+      <button id="btnCloseLightbox" class="modal-close light">&times;</button>
+      <img id="lightboxImg" src="" alt="Preview Kertas Jawaban" />
+    </div>
+  </div>
+
+  <footer class="footer">
+    Dibuat khusus untuk persiapan UAS Pengantar Kecerdasan Buatan (SSMI IPB) · Materi Bab 8–13 (KPR &amp; YHY) · Semangat UAS besok!
+  </footer>
+
+  <script src="data/questions.js"></script>
+  <script src="data/summaries.js"></script>
+  <script src="js/tutorialPlayer.js"></script>
+  <script src="js/aiGrader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
