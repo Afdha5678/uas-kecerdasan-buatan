@@ -500,3 +500,39 @@ body {
   #tab-rangkuman { display: block !important; }
   .summary-grid { grid-template-columns: 1fr; }
 }
+
+/* EMBEDDED STEP-BY-STEP VISUAL DIAGRAMS INSIDE KUNCI JAWABAN */
+.sol-diagram-box {
+  margin: 12px 0 6px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1.5px solid #93c5fd;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(30, 58, 138, 0.08);
+}
+.sol-diagram-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e40af;
+}
+.sol-diagram-svg {
+  width: 100%;
+  overflow-x: auto;
+}
+.sol-diagram-svg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.sol-diagram-caption {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #475569;
+  font-style: italic;
+  text-align: center;
+}

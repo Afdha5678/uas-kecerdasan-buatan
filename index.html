@@ -18,12 +18,12 @@
         <div class="brand-logo">AI</div>
         <div>
           <div class="brand-title">UAS AI Master Lab <span class="badge-ipb">SSMI IPB</span></div>
-          <div class="brand-sub">10 Esai Beranak (KPR &amp; YHY) · AI Penilai Foto Kertas · Video Tutorial · Rangkuman 6 Bab</div>
+          <div class="brand-sub">10 Esai Beranak (KPR &amp; YHY) · Kunci &amp; Gambar Step-by-Step · Video Tutorial · Rangkuman 6 Bab (Tanpa API Key)</div>
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btnApiConfig" class="btn btn-outline btn-sm" title="Atur API Key AI untuk penilaian otomatis foto kertas">
-          <span class="dot-status" id="apiDot"></span> AI Grader
+        <button id="btnToggleAllSol" class="btn btn-outline btn-sm" title="Buka atau sembunyikan semua kunci & gambar step-by-step">
+          👁️ Kunci &amp; Gambar: TAMPIL
         </button>
         <button id="btnSimulasi" class="btn btn-amber btn-sm">⏱️ Simulasi UAS (5 Soal · 2 Jam)</button>
       </div>
@@ -58,8 +58,8 @@
     <section id="tab-latihan" class="tab-panel active">
       <div class="hero-strip">
         <div>
-          <h1>Bank 10 Soal Esai Beranak Persiapan UAS Kecerdasan Buatan</h1>
-          <p>Kerjakan di kertas dengan kalkulator (seperti UAS besok!), lalu <b>foto / upload kertas jawabanmu</b> di tiap nomor agar <b>AI Vision menilai berapa benar &amp; salah</b> lengkap dengan pembahasan step-by-step &amp; video tutorialnya.</p>
+          <h1>Bank 10 Soal Esai Beranak &amp; Kunci Bergambar Persiapan UAS Kecerdasan Buatan</h1>
+          <p>Pelajari <b>Kunci &amp; Pembahasan Step-by-Step lengkap dengan diagram gambar</b> (Wumpus, Forward &amp; Backward Chaining, Naive Bayes, Bayesian Net, Pohon ID3, Neural Net, Diskriminatif vs Generatif) langsung di tiap nomor — <b>100% gratis tanpa API Key</b>!</p>
         </div>
         <div class="hero-stats">
           <div class="stat-box">
@@ -93,8 +93,8 @@
           <div class="card grader-card">
             <div class="card-hdr">
               <div>
-                <h3>📸 Pengumpulan Jawaban Kertas &amp; Penilaian AI</h3>
-                <p class="muted">Upload foto kertas tulis tangan untuk Soal <span id="graderQNum">#1</span></p>
+                <h3>📸 Foto Kertas &amp; Cek Mandiri (Tanpa API Key)</h3>
+                <p class="muted">Upload foto catatanmu untuk dibandingkan dengan Kunci &amp; Gambar Soal <span id="graderQNum">#1</span></p>
               </div>
               <span class="tag-pill" id="graderStatusBadge">Belum Dinilai</span>
             </div>
@@ -123,28 +123,21 @@
 
             <!-- Optional text notes -->
             <div class="notes-box">
-              <label for="studentTextAnswer">Catatan / Ketik Jawaban Tambahan (Opsional — bisa juga nilai teks saja):</label>
-              <textarea id="studentTextAnswer" rows="3" placeholder="Opsional: ketik jawaban akhir atau catatan jika ada bagian tulisan tangan yang kurang jelas..."></textarea>
+              <label for="studentTextAnswer">Catatan / Ringkasan Jawabanmu (Opsional):</label>
+              <textarea id="studentTextAnswer" rows="2" placeholder="Opsional: catat angka hasil hitunganmu atau bagian yang masih perlu diingat..."></textarea>
             </div>
 
-            <!-- Action Buttons -->
+            <!-- Action Buttons (100% No API Key) -->
             <div class="grader-actions">
-              <button id="btnGradeAI" class="btn btn-gradient full-w">
-                🤖 Nilai Jawaban Kertas dengan AI (Otomatis)
+              <button id="btnToggleSelfCheck" class="btn btn-gradient full-w">
+                ✅ Cek Mandiri Berdasarkan Kunci &amp; Gambar
               </button>
-              <div class="sub-actions">
-                <button id="btnCopyPrompt" class="btn btn-outline btn-sm">📋 Copy Prompt + Rubrik</button>
-                <button id="btnToggleSelfCheck" class="btn btn-outline btn-sm">✅ Cek Mandiri Rubrik</button>
-              </div>
+              <button id="btnCopyPrompt" class="btn btn-outline btn-sm full-w">
+                📋 Copy Prompt + Rubrik (Opsional tempel ke ChatGPT/Gemini)
+              </button>
             </div>
 
-            <!-- Loading Indicator -->
-            <div id="aiLoading" class="ai-loading hidden">
-              <div class="spinner"></div>
-              <div><b>AI sedang membaca foto kertas &amp; mencocokkan langkah hitungan...</b><br><span class="muted">Biasanya 5–15 detik</span></div>
-            </div>
-
-            <!-- AI Result Area -->
+            <!-- Result Area -->
             <div id="aiResultBox" class="ai-result-box hidden"></div>
 
             <!-- Self-Check Rubric Area -->
@@ -270,44 +263,6 @@
 
   </main>
 
-  <!-- MODAL: AI API KEY CONFIG -->
-  <div id="apiModal" class="modal hidden">
-    <div class="modal-card">
-      <div class="modal-hdr">
-        <h3>⚙️ Pengaturan AI Vision Penilai Kertas Jawaban</h3>
-        <button id="btnCloseApiModal" class="modal-close">&times;</button>
-      </div>
-      <p class="muted" style="margin-bottom:12px">
-        API key disimpan <b>hanya di browser kamu sendiri (localStorage)</b> — tidak pernah dikirim ke server lain selain API AI pilihanmu.
-      </p>
-      <div class="form-group">
-        <label for="selProvider">Provider AI Vision:</label>
-        <select id="selProvider">
-          <option value="gemini">Google Gemini API (Gratis — Recommended!)</option>
-          <option value="openai">OpenAI API (GPT-4o-mini)</option>
-        </select>
-      </div>
-      <div class="form-group" id="geminiModelGroup">
-        <label for="selGeminiModel">Model Gemini:</label>
-        <select id="selGeminiModel">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (Terbaru &amp; Akurat)</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash (Cepat)</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="inpApiKey">API Key:</label>
-        <input type="password" id="inpApiKey" placeholder="Tempel API key di sini (misal: AIzaSy...)" />
-        <div class="help-tip">
-          Belum punya API Key Gemini? Gratis dalam 10 detik: buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> &rarr; klik <b>Create API Key</b> &rarr; tempel di sini!
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button id="btnDeleteApiKey" class="btn btn-outline btn-sm">Hapus Key</button>
-        <button id="btnSaveApiKey" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: IMAGE LIGHTBOX -->
   <div id="lightboxModal" class="modal hidden">
     <div class="lightbox-card">
@@ -317,11 +272,12 @@
   </div>
 
   <footer class="footer">
-    Dibuat khusus untuk persiapan UAS Pengantar Kecerdasan Buatan (SSMI IPB) · Materi Bab 8–13 (KPR &amp; YHY) · Semangat UAS besok!
+    Dibuat khusus untuk persiapan UAS Pengantar Kecerdasan Buatan (SSMI IPB) · Materi Bab 8–13 (KPR &amp; YHY) · 100% Tanpa API Key · Semangat UAS!
   </footer>
 
   <script src="data/questions.js"></script>
   <script src="data/summaries.js"></script>
+  <script src="js/solutionDiagrams.js"></script>
   <script src="js/tutorialPlayer.js"></script>
   <script src="js/aiGrader.js"></script>
   <script src="js/app.js"></script>

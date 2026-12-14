@@ -15,6 +15,7 @@
   const photosByQ = {};
   const textByQ = {};
   const showSolByQ = {};
+  let defaultShowSol = true; // Langsung tampilkan Kunci & Gambar Step-by-Step agar mudah review sebelum ujian!
 
   // Persisted grading results per question
   let progress = loadProgress();
@@ -31,9 +32,10 @@
   }
 
   function init() {
+    QUESTIONS.forEach(q => { showSolByQ[q.id] = true; });
     window.TutorialPlayer.init();
     bindNavigation();
-    bindApiModal();
+    bindToggleAllSol();
     bindExamMode();
     bindGraderControls();
     renderQNavPills();
@@ -43,7 +45,6 @@
     renderSummaries();
     renderRekap();
     updateStats();
-    updateApiDot();
   }
 
   // ==================== NAVIGATION ====================
@@ -157,7 +158,7 @@
       <div class="q-footer-nav">
         <div>
           <button id="btnToggleSolution" class="btn btn-teal btn-sm">
-            ${showSol ? "🙈 Sembunyikan Kunci & Langkah" : "💡 Lihat Kunci & Pembahasan Step-by-Step"}
+            ${showSol ? "🙈 Sembunyikan Kunci & Gambar" : "💡 Lihat Kunci & Pembahasan Bergambar"}
           </button>
         </div>
         <div style="display:flex;gap:8px">
@@ -168,13 +169,26 @@
 
       ${showSol ? `
         <div class="solution-box">
-          <h4>✅ Kunci Jawaban &amp; Langkah Penyelesaian Resmi (Soal #${q.id})</h4>
-          ${q.solutions.map(sol => `
-            <div class="sol-step">
-              <b class="slbl">${sol.title}</b>
-              ${sol.html}
-            </div>
-          `).join("")}
+          <h4>✅ Kunci Jawaban &amp; Pembahasan Step-by-Step Bergambar (Soal #${q.id})</h4>
+          ${q.solutions.map(sol => {
+            const diag = window.SOLUTION_DIAGRAMS && window.SOLUTION_DIAGRAMS[`${q.id}_${sol.id}`];
+            return `
+              <div class="sol-step">
+                <b class="slbl">${sol.title}</b>
+                ${sol.html}
+                ${diag ? `
+                  <div class="sol-diagram-box">
+                    <div class="sol-diagram-hdr">
+                      <span>🖼️ Diagram Visual Step-by-Step</span>
+                      <span class="tag-pill">Soal #${q.id}(${sol.id})</span>
+                    </div>
+                    <div class="sol-diagram-svg">${diag.svg}</div>
+                    <div class="sol-diagram-caption">${diag.caption}</div>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
         </div>
       ` : ""}
     `;
@@ -232,10 +246,7 @@
       textByQ[activeQId] = e.target.value;
     });
 
-    // AI Grade button
-    document.getElementById("btnGradeAI").addEventListener("click", runAIGrade);
-
-    // Copy Prompt button
+    // Copy Prompt button (optional, no API key needed)
     document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
       const q = QUESTIONS.find(x => x.id === activeQId);
       const promptText = window.AIGrader.buildPrompt(q, textByQ[activeQId] || "");
@@ -320,41 +331,6 @@
         }
       });
     });
-  }
-
-  async function runAIGrade() {
-    const q = QUESTIONS.find(x => x.id === activeQId);
-    const photos = photosByQ[activeQId] || [];
-    const txt = (textByQ[activeQId] || "").trim();
-
-    if (!photos.length && !txt) {
-      alert("Upload minimal 1 foto kertas jawaban (atau ketik jawaban di kotak catatan) terlebih dahulu!");
-      return;
-    }
-    const cfg = window.AIGrader.getConfig();
-    if (!cfg.apiKey) {
-      document.getElementById("apiModal").classList.remove("hidden");
-      return;
-    }
-
-    const loader = document.getElementById("aiLoading");
-    const btn = document.getElementById("btnGradeAI");
-    loader.classList.remove("hidden");
-    btn.disabled = true;
-
-    try {
-      const res = await window.AIGrader.gradeWithAI(q, photos, txt);
-      res.method = "AI Vision";
-      res.gradedAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      progress[q.id] = res;
-      saveProgress();
-      syncGraderPanel(q);
-    } catch (err) {
-      alert("Gagal menilai dengan AI: " + err.message + "\n\nPastikan API Key valid atau gunakan tombol 'Cek Mandiri Rubrik'.");
-    } finally {
-      loader.classList.add("hidden");
-      btn.disabled = false;
-    }
   }
 
   function renderGradingResult(res) {
@@ -455,43 +431,18 @@
     });
   }
 
-  // ==================== API CONFIG MODAL ====================
-  function bindApiModal() {
-    const modal = document.getElementById("apiModal");
-    const selProv = document.getElementById("selProvider");
-    const gemGrp = document.getElementById("geminiModelGroup");
-
-    document.getElementById("btnApiConfig").addEventListener("click", () => {
-      const cfg = window.AIGrader.getConfig();
-      selProv.value = cfg.provider || "gemini";
-      document.getElementById("selGeminiModel").value = cfg.geminiModel || "gemini-2.5-flash";
-      document.getElementById("inpApiKey").value = cfg.apiKey || "";
-      gemGrp.classList.toggle("hidden", selProv.value !== "gemini");
-      modal.classList.remove("hidden");
+  function bindToggleAllSol() {
+    const btn = document.getElementById("btnToggleAllSol");
+    const syncLabel = () => {
+      btn.textContent = defaultShowSol ? "👁️ Kunci & Gambar: TAMPIL" : "🙈 Kunci & Gambar: SEMBUNYI";
+    };
+    syncLabel();
+    btn.addEventListener("click", () => {
+      defaultShowSol = !defaultShowSol;
+      QUESTIONS.forEach(q => { showSolByQ[q.id] = defaultShowSol; });
+      syncLabel();
+      renderQuestion(activeQId);
     });
-    selProv.addEventListener("change", () => gemGrp.classList.toggle("hidden", selProv.value !== "gemini"));
-    document.getElementById("btnCloseApiModal").addEventListener("click", () => modal.classList.add("hidden"));
-    document.getElementById("btnSaveApiKey").addEventListener("click", () => {
-      const key = document.getElementById("inpApiKey").value.trim();
-      window.AIGrader.saveConfig({
-        provider: selProv.value,
-        geminiModel: document.getElementById("selGeminiModel").value,
-        apiKey: key
-      });
-      updateApiDot();
-      modal.classList.add("hidden");
-      if (key) alert("API Key tersimpan di browser! Sekarang kamu bisa langsung klik 'Nilai Jawaban Kertas dengan AI'.");
-    });
-    document.getElementById("btnDeleteApiKey").addEventListener("click", () => {
-      window.AIGrader.clearConfig();
-      document.getElementById("inpApiKey").value = "";
-      updateApiDot();
-    });
-  }
-
-  function updateApiDot() {
-    const cfg = window.AIGrader.getConfig();
-    document.getElementById("apiDot").classList.toggle("ready", Boolean(cfg.apiKey));
   }
 
   // ==================== SIMULASI UAS (5 SOAL · 2 JAM) ====================
@@ -508,6 +459,10 @@
       examMode = true;
       examPaused = false;
       examSeconds = 7200;
+      // Sembunyikan kunci otomatis saat mode Simulasi UAS (Closed Book)
+      QUESTIONS.forEach(q => { showSolByQ[q.id] = false; });
+      defaultShowSol = false;
+      document.getElementById("btnToggleAllSol").textContent = "🙈 Kunci & Gambar: SEMBUNYI";
       document.getElementById("examBar").classList.remove("hidden");
       switchTab("latihan");
       renderQuestion(examQIds[0]);
@@ -521,6 +476,9 @@
     document.getElementById("btnExitExam").addEventListener("click", () => {
       clearInterval(examInterval);
       examMode = false;
+      QUESTIONS.forEach(q => { showSolByQ[q.id] = true; });
+      defaultShowSol = true;
+      document.getElementById("btnToggleAllSol").textContent = "👁️ Kunci & Gambar: TAMPIL";
       document.getElementById("examBar").classList.add("hidden");
       renderQNavPills();
       renderQuestion(1);
